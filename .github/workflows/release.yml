@@ -43,15 +43,22 @@ jobs:
         run: printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "${{ steps.dotnet.outputs.dotnet-version }}" > global.json && dotnet --version
       - name: Install compiler and native prerequisites
         run: |
-          # The same pinned compiler as ci.yml; an unpinned latest can drift from the sample's pinned gates.
-          npm install -g "@lmctl-ai/lmctl@$(tr -d '[:space:]' < scripts/ci/compiler-version)"
+          # The same pinned compiler and LMSCRIPT_BIN setup as ci.yml. The note-bytes gate needs an absolute
+          # LMSCRIPT_BIN; a bare `lmscript` from PATH fails it ("note bytes differ").
+          npm install --prefix "$RUNNER_TEMP/lmctl" "@lmctl-ai/lmctl@$(tr -d '[:space:]' < scripts/ci/compiler-version)"
+          echo "$RUNNER_TEMP/lmctl/node_modules/.bin" >> "$GITHUB_PATH"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            echo "LMSCRIPT_BIN=$RUNNER_TEMP/lmctl/node_modules/.bin/lmscript.cmd" >> "$GITHUB_ENV"
+          else
+            echo "LMSCRIPT_BIN=$RUNNER_TEMP/lmctl/node_modules/.bin/lmscript" >> "$GITHUB_ENV"
+          fi
           if [[ "$RUNNER_OS" == Linux ]]; then sudo apt-get update && sudo apt-get install -y clang zlib1g-dev; fi
       - name: Build and test managed and NativeAOT executables
         env:
           RUN_NATIVE: '1'
           RUNTIME_ID: ${{ matrix.rid }}
         run: |
-          lmscript test.lms
+          ./test.sh
           [[ "$(artifacts/native/lmcode-csharp-sample --version | tr -d '\r')" == "lmcode-csharp-sample $SAMPLE_VERSION" ]]
           mkdir -p dist
           cp 'artifacts/native/lmcode-csharp-sample${{ matrix.ext }}' 'dist/lmcode-csharp-sample-${{ matrix.label }}${{ matrix.ext }}'
