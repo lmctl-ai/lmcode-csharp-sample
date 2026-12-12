@@ -2,6 +2,13 @@
 
 C# (.NET 8) shop sample host that embeds the vendored lmcode C# runtime (`vendor/lmcode-csharp`) and the canonical portable suite (`sample-suite`). Entry points: `src/Program.cs` (CLI protocol) and `src/Shop.cs` (domain objects).
 
+## Relationships
+
+```repo-map
+repo: lmctl-ai/lmcode-csharp-sample
+depends_on: lmctl-ai/lmcode-cpp, lmctl-ai/lmcode-csharp
+```
+
 ## Start here
 
 - Read [durable-memory/index.md](durable-memory/index.md) first; it is the durable project memory (purpose, decisions, build/test, gotchas, status).
